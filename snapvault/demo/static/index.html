@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnapVault · only what is new</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#f1eee8; --sheet:#faf8f4; --ink:#0b0b0b; --teal:#0e4f4a; --coral:#ff6f5e;
+          --rust:#a5301d; --rule:#d8d2c7; --soft:#5e5a54; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); color:var(--ink); font:15px/1.5 "Inter Tight",system-ui,sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:36px 24px 48px; }
+  h1, h2 { font-family:"Instrument Serif",Georgia,serif; font-weight:400; }
+  h1 { font-size:54px; line-height:1; }
+  h2 { font-size:25px; line-height:1.2; }
+  a { color:var(--teal); }
+  .soft { color:var(--soft); font-size:13px; }
+  .top { display:flex; flex-wrap:wrap; gap:12px 32px; align-items:end; justify-content:space-between; }
+  .top p { max-width:620px; color:var(--soft); margin-top:8px; }
+  #verdict { margin:22px 0 20px; padding:11px 16px; border-radius:8px; color:#fff; background:var(--teal); }
+  #verdict.off { background:var(--rust); }
+  #verdict ul { margin:6px 0 2px; padding-left:18px; font-size:13px; max-height:130px; overflow:auto; }
+  #verdict li { overflow-wrap:anywhere; }
+  .numbers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:var(--rule);
+             border:1px solid var(--rule); border-radius:10px; overflow:hidden; margin-bottom:20px; }
+  .numbers div { background:var(--sheet); padding:12px 18px; }
+  .numbers b { display:block; font:400 30px/1.15 "Instrument Serif",Georgia,serif; }
+  .cols { display:grid; grid-template-columns:minmax(0,330px) minmax(0,1fr); gap:20px; align-items:start; }
+  .cols > div { display:grid; gap:20px; min-width:0; }
+  section { background:var(--sheet); border:1px solid var(--rule); border-radius:10px; padding:18px 20px; min-width:0; }
+  .bar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:12px; }
+  button { font:inherit; font-weight:500; padding:7px 11px; border:1px solid var(--ink); border-radius:7px;
+           background:transparent; color:var(--ink); cursor:pointer; }
+  button:hover:not(:disabled) { background:#e8e2d7; }
+  button:disabled { opacity:.35; cursor:default; }
+  button:focus-visible { outline:3px solid var(--coral); outline-offset:2px; }
+  button.main { background:var(--teal); border-color:var(--teal); color:#fff; }
+  button.main:hover:not(:disabled) { background:#0a3b37; }
+  button.small { padding:3px 9px; font-size:13px; }
+  #folder { list-style:none; padding:0; margin-top:8px; font-size:13px; max-height:190px; overflow:auto; }
+  #folder li { display:flex; justify-content:space-between; gap:12px; padding:4px 0; border-bottom:1px solid var(--rule); }
+  #folder span:first-child { overflow-wrap:anywhere; }
+  #folder span:last-child { white-space:nowrap; color:var(--soft); }
+  #pending { margin-top:10px; font-size:13px; min-height:20px; }
+  .key { display:inline-block; width:11px; height:11px; border-radius:2px; margin:0 5px 0 12px; }
+  .old { background:var(--teal); } .new { background:var(--coral); }
+  .snap { padding:14px 0 15px; border-bottom:1px solid var(--rule); }
+  .snap:last-child { border:0; padding-bottom:0; }
+  .snap header { display:flex; flex-wrap:wrap; gap:3px 14px; align-items:center; justify-content:space-between; }
+  .snap .what { font-weight:600; min-width:0; overflow-wrap:anywhere; }
+  .strip { display:flex; gap:3px; height:26px; margin:8px 0 6px; }
+  .file { display:flex; min-width:4px; border-radius:3px; overflow:hidden; }
+  .file i { display:block; min-width:2px; }
+  .file.bad { outline:2px solid var(--rust); outline-offset:1px; }
+  .lost { color:var(--rust); font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+  #message { min-height:20px; color:var(--rust); font-size:13px; margin-top:8px; }
+  @media (max-width:900px) { .cols { grid-template-columns:minmax(0,1fr); } h1 { font-size:42px; } }
+  @media (max-width:620px) { .numbers { grid-template-columns:repeat(2,minmax(0,1fr)); } .wrap { padding:26px 16px 40px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>SnapVault</h1>
+      <p>Encrypted backups that store only what is new. Files are cut into chunks where their content
+         says so, not every so many bytes. Change something, back up, and see how little is stored.</p>
+    </div>
+    <p class="soft"><a href="/docs">API docs</a> · Hamza Shafqat</p>
+  </header>
+
+  <div id="verdict" role="status">Connecting</div>
+
+  <div class="numbers">
+    <div><b id="original">–</b><span class="soft">in all snapshots together</span></div>
+    <div><b id="stored">–</b><span class="soft">stored, encrypted</span></div>
+    <div><b id="ratio">–</b><span class="soft">of the original size</span></div>
+    <div><b id="chunks">–</b><span class="soft" id="packs">chunks</span></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <section>
+        <h2>The folder</h2>
+        <ul id="folder" tabindex="0" aria-label="Files in the folder"></ul>
+        <div class="bar">
+          <button data-post="change/insert">Insert 12 bytes at the start</button>
+          <button data-post="change/edit">Edit 100 bytes</button>
+          <button data-post="change/copy">Copy the database</button>
+          <button data-post="change/note">Add a note</button>
+        </div>
+        <p id="pending" class="soft"></p>
+        <div class="bar"><button class="main" data-post="backup">Back up now</button></div>
+        <p id="message" role="alert"></p>
+      </section>
+      <section>
+        <h2>The repository</h2>
+        <p class="soft">Damage it, find the damage, and repair it from the files that are still there.</p>
+        <div class="bar">
+          <button data-post="corrupt">Flip one bit</button>
+          <button data-post="check" class="main">Check all data</button>
+          <button data-post="repair">Repair</button>
+        </div>
+        <div class="bar">
+          <button data-post="forget?keep=2">Keep 2 snapshots and prune</button>
+          <button data-post="reset">Start over</button>
+        </div>
+      </section>
+    </div>
+    <section>
+      <h2>Snapshots</h2>
+      <p class="soft">Each bar is all files side by side, as wide as they are big.
+        <span class="key old" style="margin-left:0"></span>stored before<span class="key new"></span>new in this snapshot</p>
+      <div id="snapshots"></div>
+    </section>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  let state = null, busy = false;
+
+  function make(tag, attributes = {}, ...children) {
+    const element = document.createElement(tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    element.append(...children);
+    return element;
+  }
+  function size(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    return bytes < 1 << 20 ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / (1 << 20)).toFixed(2)} MiB`;
+  }
+
+  function strip(snapshot) {
+    return make("div", { class: "strip", role: "img",
+        "aria-label": `${size(snapshot.new_bytes)} of ${size(snapshot.size)} are new` },
+      ...snapshot.files.filter(f => f.size).map(file => {
+        const box = make("div", { class: "file" + (snapshot.damaged.includes(file.path) ? " bad" : ""),
+                                  title: `${file.path}, ${size(file.size)}` },
+          ...file.runs.map(([fresh, bytes]) => {
+            const run = make("i", { class: fresh ? "new" : "old" });
+            run.style.flex = `${bytes} 1 0`;
+            return run;
+          }));
+        box.style.flex = `${file.size} 1 0`;
+        return box;
+      }));
+  }
+
+  function card(snapshot, index) {
+    const time = new Date(snapshot.time).toLocaleTimeString("en-GB");
+    const button = make("button", { class: "small", "aria-label": `Restore snapshot ${snapshot.id} and compare` }, "Restore and compare");
+    button.addEventListener("click", () => act(`restore/${snapshot.id}`));
+    const parts = [
+      make("header", {}, make("span", { class: "what" }, snapshot.label), button),
+      strip(snapshot),
+      make("p", { class: "soft" }, `${time} · ${snapshot.id} · ${size(snapshot.size)} in ${snapshot.files.length} files · stored `,
+        make("b", {}, size(snapshot.stored_bytes)),
+        `. Cut into fixed blocks, ${size(snapshot.fixed_blocks_bytes)} of the files would be new.`)];
+    if (snapshot.damaged.length) parts.push(make("p", { class: "lost" }, `Damaged: ${snapshot.damaged.join(", ")}`));
+    return make("article", { class: "snap" }, ...parts);
+  }
+
+  function show() {
+    const result = state.result;
+    $("verdict").className = result.ok ? "" : "off";
+    $("verdict").replaceChildren(result.text);
+    if (result.problems.length) $("verdict").append(make("ul", {},
+      ...result.problems.map(([where, why]) => make("li", {}, `${where.replace(/([0-9a-f]{12})[0-9a-f]{52}/, "$1")}: ${why}`))));
+    $("original").textContent = size(state.original_bytes);
+    $("stored").textContent = size(state.stored_bytes);
+    $("ratio").textContent = `${(100 * state.stored_bytes / state.original_bytes).toFixed(0)}%`;
+    $("chunks").textContent = state.chunks;
+    $("packs").textContent = `chunks in ${state.packs} pack${state.packs === 1 ? "" : "s"}`;
+    $("folder").replaceChildren(...state.folder.map(f => make("li", {}, make("span", {}, f.path), make("span", {}, size(f.size)))));
+    $("pending").textContent = state.pending.length ? `Not backed up yet: ${state.pending.join("; ")}.` : "No changes since the last backup.";
+    $("snapshots").replaceChildren(...[...state.snapshots].reverse().map(card));
+    lock();
+  }
+  const lock = () => document.querySelectorAll("button").forEach(b => b.disabled = busy);
+
+  async function act(path, method = "POST") {
+    if (busy) return;
+    const focused = document.activeElement;
+    busy = true; lock(); $("message").textContent = "";
+    try {
+      const response = await fetch(`/api/${path}`, { method });
+      const answer = await response.json();
+      if (!response.ok) throw new Error(answer.detail);
+      state = answer;
+    } catch (error) { $("message").textContent = error.message; }
+    busy = false;
+    if (state) show(); else lock();
+    if (focused?.isConnected) focused.focus();
+  }
+  document.querySelectorAll("[data-post]").forEach(b => b.addEventListener("click", () => act(b.dataset.post)));
+  act("state", "GET");
+</script>
+</body>
+</html>

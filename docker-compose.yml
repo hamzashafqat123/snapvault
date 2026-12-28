@@ -1,0 +1,16 @@
+services:
+  demo:
+    build: .
+    image: snapvault
+    ports:
+      - "127.0.0.1:8110:8110" # no login, so local only
+    volumes:
+      - demo:/data # the snapshots survive a killed container
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8110/api/health')"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
+volumes:
+  demo:
